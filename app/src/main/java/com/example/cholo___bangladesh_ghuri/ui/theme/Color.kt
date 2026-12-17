@@ -28,4 +28,6 @@ object CholoColors {
         @Composable get() = if (LocalSettings.current.isDark) Color(0xFFA3B0A7) else TextGrey
     val accent: Color
         @Composable get() = if (LocalSettings.current.isDark) Color(0xFF5AB834) else Sage
+    val onAccent: Color
+        @Composable get() = TextDark
 }
