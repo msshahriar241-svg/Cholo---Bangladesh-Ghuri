@@ -53,7 +53,8 @@ object TripAi {
         budget: String,
         style: String,
         interests: String,
-        places: List<String>
+        places: List<String>,
+        busy: String = ""
     ): AiPlan? {
 
         val prompt =
@@ -91,8 +92,8 @@ object TripAi {
         - The type must be exactly one of: meal, sight, rest, prayer.
         - Times must use HH:mm format and be in ascending order.
         - No overlapping activities.
-        - Include meals and rest.
-        - Leave Dhuhr and Asr prayer windows free.
+        - Do not add meals or prayers. Add short rest stops only.
+        - These times are already taken, schedule nothing inside them: ${'$'}busy
         - Return exactly $days days.
         """.trimIndent()
 
