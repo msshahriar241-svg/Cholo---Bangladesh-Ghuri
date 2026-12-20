@@ -170,25 +170,16 @@ fun AuthScreen(
 
             Column(modifier = Modifier.padding(start = 30.dp, top = 20.dp)) {
                 Text(
-                    t(isBangla, "Your Journey,", "আপনার ভ্রমণ,"),
+                    t(isBangla, "Your Journey", "আপনার ভ্রমণ,"),
+                    fontSize = 34.sp, fontFamily = TitleFont, fontWeight = FontWeight.Normal, color = TextDark
+                )
+                Text(
+                    t(isBangla, "Beautifully", "হোক সুন্দর!"),
+                    fontSize = 34.sp, fontFamily = FontFamily.Serif, color = mystical
+                )
+                Text(
+                    t(isBangla, "Planned.", " "),
                     fontSize = 34.sp, fontFamily = FontFamily.Serif, color = TextDark
-                )
-                Text(
-                    t(isBangla, "Beautifully", "সুন্দরভাবে"),
-                    fontSize = 34.sp, fontFamily = FontFamily.Serif, color = Sage
-                )
-                Text(
-                    t(isBangla, "Planned.", "পরিকল্পিত।"),
-                    fontSize = 34.sp, fontFamily = FontFamily.Serif, color = Sage
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    t(
-                        isBangla,
-                        "Discover Bangladesh, one journey\nat a time.",
-                        "বাংলাদেশকে আবিষ্কার করুন,\nএকটি ভ্রমণ একবারে।"
-                    ),
-                    fontSize = 13.sp, color = TextDark, lineHeight = 20.sp
                 )
             }
         }

@@ -7,13 +7,23 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.lifecycleScope
 import com.example.cholo___bangladesh_ghuri.data.LocalUserStore
+import com.example.cholo___bangladesh_ghuri.data.ai.GeminiClient
+import com.example.cholo___bangladesh_ghuri.data.ai.TripAi
 import com.example.cholo___bangladesh_ghuri.data.signOutGoogle
 import com.example.cholo___bangladesh_ghuri.screens.AuthScreen
 import com.example.cholo___bangladesh_ghuri.screens.ForgotPasswordScreen
@@ -27,6 +37,17 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        lifecycleScope.launch {
+            val p = TripAi.plan(
+                "Cox's Bazar",
+                2,
+                "low",
+                "relaxed",
+                "beach, food",
+                listOf("Inani Beach", "Himchari", "Laboni Beach")
+            )
+            android.util.Log.d("AI", p.toString())
+        }
         super.onCreate(savedInstanceState)
         setContent {
             val settings = remember { AppSettings(applicationContext) }
