@@ -1,5 +1,6 @@
 package com.example.cholo___bangladesh_ghuri.screens
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -26,6 +27,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.platform.LocalContext
 import com.example.cholo___bangladesh_ghuri.data.local.TripEntity
 import com.example.cholo___bangladesh_ghuri.ui.itinerary.ItineraryViewModel
 import com.example.cholo___bangladesh_ghuri.ui.planner.PopularDestination
@@ -35,7 +41,22 @@ import com.example.cholo___bangladesh_ghuri.ui.planner.bleed
 import com.example.cholo___bangladesh_ghuri.ui.saved.SavedTab
 import com.example.cholo___bangladesh_ghuri.ui.saved.SavedViewModel
 import com.example.cholo___bangladesh_ghuri.ui.theme.*
-
+import com.example.cholo___bangladesh_ghuri.data.local.ActivityItemEntity
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.cholo___bangladesh_ghuri.ui.itinerary.ItineraryViewMode
+import com.example.cholo___bangladesh_ghuri.data.remote.BangladeshCoordinates
+import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
 // MAIN APP
 
 @Composable
@@ -261,13 +282,21 @@ fun HomeScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    tr("Let's explore\nBangladesh.", "চলুন ঘুরে দেখি\nবাংলাদেশ।"),
+                    tr("Let's explore", "চলুন ঘুরে দেখি"),
                     fontSize = 29.sp,
                     fontFamily = FontFamily.Serif,
                     color = CholoColors.card,
                     lineHeight = 35.sp
                 )
+                Text(
+                    tr("Bangladesh", "বাংলাদেশ।"),
+                    fontSize = 29.sp,
+                    fontFamily = TitleFont, fontWeight = FontWeight.Normal,
+                    color = CholoColors.card,
+                    lineHeight = 35.sp
+                )
                 Spacer(Modifier.height(18.dp))
+
                 Button(
                     onClick = onPlan,
                     colors = ButtonDefaults.buttonColors(
@@ -289,17 +318,17 @@ fun HomeScreen(
 
             SectionTitle(tr("Quick Access", "দ্রুত অ্যাক্সেস"))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                InfoCard(
-                    tr("My Itinerary", "আমার সময়সূচি"),
-                    tr("View your travel schedule", "আপনার ভ্রমণের সময়সূচি দেখুন"),
-                    Modifier.weight(1f).clickable { onItinerary() }
-                )
-                InfoCard(
-                    tr("Plan Trip", "ভ্রমণ পরিকল্পনা"),
-                    tr("Create a new adventure", "নতুন অভিযান তৈরি করুন"),
-                    Modifier.weight(1f).clickable { onPlan() }
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(
+                    tr("Plan a Trip", "ভ্রমণ পরিকল্পনা") to onPlan,
+                    tr("My Itinerary", "আমার সময়সূচি") to onItinerary
+                ).forEach { (label, go) ->
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                            .background(CholoColors.card).clickable { go() }.padding(18.dp),
+                        contentAlignment = Alignment.Center
+                    ) { Text(label, color = CholoColors.accent, fontWeight = FontWeight.Bold) }
+                }
             }
 
             Spacer(Modifier.height(25.dp))
@@ -545,84 +574,209 @@ fun TimelineRow(n: Int, time: String, title: String, place: String, last: Boolea
 }
 
 // ITINERARY SCREEN
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ItineraryScreen(iv: ItineraryViewModel, onPlan: () -> Unit) {
     val st by iv.uiState.collectAsStateWithLifecycle()
     val trip = st.trip
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        AppHeader(tr("YOUR TRAVEL SCHEDULE", "আপনার ভ্রমণের সময়সূচি"))
-        Column(Modifier.padding(horizontal = 22.dp)) {
-            Text(tr("Trip Itinerary", "ভ্রমণ সময়সূচি"), fontSize = 27.sp, fontFamily = FontFamily.Serif, color = CholoColors.text)
-            Text(tr("Explore your trip, one day at a time.", "দিন ধরে ধরে আপনার ভ্রমণ ঘুরে দেখুন।"), fontSize = 13.sp, color = CholoColors.grey)
-            Spacer(Modifier.height(18.dp))
-            if (trip == null) {
-                InfoCard(
-                    tr("No itinerary yet", "এখনো কোনো সময়সূচি নেই"),
-                    tr("Plan a trip and it will appear here.", "একটি ভ্রমণ পরিকল্পনা করুন, এখানে দেখা যাবে।"),
-                    Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(14.dp))
-                Button(onClick = onPlan, colors = ButtonDefaults.buttonColors(containerColor = CholoColors.accent)) {
-                    Text(tr("Plan a Trip", "ভ্রমণ পরিকল্পনা করুন"))
-                }
-            } else {
-                ChoiceRow(
-                    (1..st.totalDays).map { "Day $it" },
-                    "Day ${st.selectedDay}",
-                    displayText = { o ->
-                        val n = o.removePrefix("Day ").toInt()
-                        tr("Day $n", "${bnNum(n)} দিন")
+    val ctx = LocalContext.current
+    var chat by remember { mutableStateOf(false) }
+    var pack by remember { mutableStateOf(false) }
+    var newItem by remember { mutableStateOf("") }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            AppHeader(tr("YOUR TRAVEL SCHEDULE", "আপনার ভ্রমণের সময়সূচি"))
+            Column(Modifier.padding(horizontal = 22.dp)) {
+                if (trip == null) {
+                    InfoCard(
+                        tr("No itinerary yet", "এখনো কোনো সময়সূচি নেই"),
+                        tr("Plan a trip and it will appear here.", "একটি ভ্রমণ পরিকল্পনা করুন, এখানে দেখা যাবে।"),
+                        Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = onPlan, colors = ButtonDefaults.buttonColors(containerColor = CholoColors.accent)) {
+                        Text(tr("Plan a Trip", "ভ্রমণ পরিকল্পনা করুন"))
                     }
-                ) { iv.selectDay(it.removePrefix("Day ").toInt()) }
-                Spacer(Modifier.height(16.dp))
-                InfoCard(
-                    trip.title,
-                    tr(
-                        "Estimated ৳${st.estimatedCostBdt} of ৳${st.budgetBdt}\n${st.weatherLabel}\nScheduled around prayer times",
-                        "আনুমানিক ৳${bnNum(st.estimatedCostBdt)} / ৳${bnNum(st.budgetBdt)}\n${st.weatherLabel}\nনামাজের সময় বিবেচনায় সাজানো"
-                    ),
-                    Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(16.dp))
-                val acts = st.activities.filter { it.dayNumber == st.selectedDay }
-                acts.forEachIndexed { i, a ->
-                    TimelineRow(i + 1, hm(a.startMinuteOfDay) + " - " + hm(a.endMinuteOfDay), a.title, a.locationName, i == acts.lastIndex)
+                } else {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                            .background(CholoColors.accent).padding(18.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                            Column(Modifier.weight(1f)) {
+                                Text(trip.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(
+                                    tr("৳${st.estimatedCostBdt} est. / ৳${st.budgetBdt} budget", "৳${bnNum(st.estimatedCostBdt)} আনুমানিক / ৳${bnNum(st.budgetBdt)} বাজেট"),
+                                    fontSize = 13.sp, color = Color.White
+                                )
+                                Text(st.weatherLabel + " · " + st.prayerConflictStatus, fontSize = 12.sp, color = Color.White)
+                            }
+                            ShareIconButton {
+                                val body = buildString {
+                                    append(trip.title).append("\n")
+                                    st.activities.groupBy { it.dayNumber }.toSortedMap().forEach { (d, list) ->
+                                        append("\nDay $d\n")
+                                        list.sortedBy { it.startMinuteOfDay }.forEach {
+                                            append("%02d:%02d".format(it.startMinuteOfDay / 60, it.startMinuteOfDay % 60)).append(" ").append(it.title).append("\n")
+                                        }
+                                    }
+                                }
+                                val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body)
+                                ctx.startActivity(Intent.createChooser(i, null))
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        HeaderChip(tr("Packing", "প্যাকিং")) { pack = true }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (1..st.totalDays).forEach { d ->
+                            val on = d == st.selectedDay
+                            Box(
+                                Modifier.clip(RoundedCornerShape(20.dp))
+                                    .background(if (on) CholoColors.accent else CholoColors.card)
+                                    .clickable { iv.selectDay(d) }
+                                    .padding(horizontal = 18.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    tr("Day $d", "${bnNum(d)} দিন"),
+                                    fontSize = 13.sp, color = if (on) Color.White else CholoColors.text
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    val acts = st.activities.filter { it.dayNumber == st.selectedDay }.sortedBy { it.startMinuteOfDay }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CholoColors.soft).padding(4.dp)
+                    ) {
+                        listOf(
+                            ItineraryViewMode.TIMELINE to tr("Timeline", "সময়সূচি"),
+                            ItineraryViewMode.MAP to tr("Map View", "মানচিত্র")
+                        ).forEach { (mode, label) ->
+                            val on = st.viewMode == mode
+                            Box(
+                                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                    .background(if (on) Color.White else Color.Transparent)
+                                    .clickable { iv.setViewMode(mode) }.padding(vertical = 11.dp),
+                                contentAlignment = Alignment.Center
+                            ) { Text(label, fontSize = 14.sp, color = if (on) CholoColors.accent else CholoColors.grey) }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    if (st.viewMode == ItineraryViewMode.MAP) TripMap(acts, trip.destination)
+                    else acts.forEachIndexed { i, a -> StopCard(i + 1, a, i == acts.lastIndex) }
+                    Spacer(Modifier.height(90.dp))
                 }
-                Spacer(Modifier.height(8.dp))
-                SectionTitle(tr("Add a stop", "একটি স্টপ যোগ করুন"))
-                SimpleField(
-                    st.aiPrompt,
-                    { iv.onAiPromptChange(it) },
-                    tr("Try: lunch, tea, museum, sunset", "যেমন: খাবার, চা, জাদুঘর, সূর্যাস্ত")
-                )
+            }
+        }
+        if (trip != null) {
+            FloatingActionButton(
+                onClick = { chat = true },
+                containerColor = CholoColors.accent,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)
+            ) { Text("AI", color = Color.White, fontWeight = FontWeight.Bold) }
+        }
+    }
+
+    if (chat) {
+        ModalBottomSheet(onDismissRequest = { chat = false }) {
+            Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 28.dp)) {
+                Text(tr("Ask Cholo AI to refine Day ${st.selectedDay}", "দিন ${bnNum(st.selectedDay)} বদলাতে Cholo AI-কে বলুন"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = CholoColors.text)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        "Add local food" to "স্থানীয় খাবার",
+                        "Swap to indoor" to "ইনডোরে বদলান",
+                        "Add tea break" to "চায়ের বিরতি",
+                        "Make today less busy" to "দিনটি হালকা করুন"
+                    ).forEach { (en, bn) ->
+                        HeaderChip(tr(en, bn), dark = true) { iv.askAi(st.selectedDay, en) }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                SimpleField(st.aiPrompt, { iv.onAiPromptChange(it) }, tr("Ask Cholo AI...", "Cholo AI-কে জিজ্ঞাসা করুন..."))
                 Spacer(Modifier.height(10.dp))
                 Button(
-                    onClick = { iv.refineDayWithPrompt(st.selectedDay, st.aiPrompt) },
+                    onClick = { iv.askAi(st.selectedDay, st.aiPrompt) },
+                    enabled = !st.chatBusy,
                     colors = ButtonDefaults.buttonColors(containerColor = CholoColors.accent)
-                ) { Text(tr("Add to this day", "এই দিনে যোগ করুন")) }
+                ) { Text(if (st.chatBusy) tr("Thinking...", "ভাবছি...") else tr("Send", "পাঠান")) }
                 st.aiStatusMessage?.let {
                     Spacer(Modifier.height(8.dp))
                     Text(it, fontSize = 12.sp, color = CholoColors.accent)
                 }
-                Spacer(Modifier.height(22.dp))
-                SectionTitle(tr("Packing List", "প্যাকিং তালিকা"))
-                st.packingItems.forEach { p ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp))
-                            .background(CholoColors.card).clickable { iv.togglePackingItem(p) }.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier.size(18.dp).clip(RoundedCornerShape(5.dp))
-                                .background(if (p.isPacked) CholoColors.accent else CholoColors.soft)
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(p.name, fontSize = 13.sp, color = if (p.isPacked) CholoColors.grey else CholoColors.text)
+            }
+        }
+    }
+
+    if (pack) {
+        ModalBottomSheet(onDismissRequest = { pack = false }) {
+            Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 28.dp)) {
+                Text(tr("Packing Checklist", "প্যাকিং তালিকা"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = CholoColors.text)
+                Spacer(Modifier.height(12.dp))
+                SimpleField(newItem, { newItem = it }, tr("Add item (e.g. Umbrella)", "আইটেম যোগ করুন"))
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = { iv.addPackingItem(newItem); newItem = "" },
+                    colors = ButtonDefaults.buttonColors(containerColor = CholoColors.accent)
+                ) { Text(tr("Add", "যোগ করুন")) }
+                Spacer(Modifier.height(10.dp))
+                Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+                    st.packingItems.forEach { p ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(20.dp).clip(RoundedCornerShape(5.dp))
+                                    .background(if (p.isPacked) CholoColors.accent else CholoColors.soft)
+                                    .clickable { iv.togglePackingItem(p) }
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(p.name, fontSize = 14.sp, color = if (p.isPacked) CholoColors.grey else CholoColors.text)
+                                Text(p.category, fontSize = 11.sp, color = CholoColors.grey)
+                            }
+                            Text(
+                                tr("Delete", "মুছুন"), fontSize = 12.sp, color = CholoColors.accent,
+                                modifier = Modifier.clickable { iv.deletePackingItem(p) }.padding(6.dp)
+                            )
+                        }
                     }
                 }
             }
-            Spacer(Modifier.height(25.dp))
+        }
+    }
+}
+
+@Composable
+private fun HeaderChip(label: String, dark: Boolean = false, onClick: () -> Unit) {
+    Box(
+        Modifier.clip(RoundedCornerShape(20.dp))
+            .background(if (dark) CholoColors.soft else Color.White.copy(alpha = 0.2f))
+            .clickable { onClick() }.padding(horizontal = 16.dp, vertical = 8.dp)
+    ) { Text(label, fontSize = 13.sp, color = if (dark) CholoColors.accent else Color.White) }
+}
+
+@Composable
+private fun StopCard(n: Int, a: ActivityItemEntity, last: Boolean) {
+    val s = a.title.lowercase()
+    val prayer = "prayer" in s
+    val meal = !prayer && listOf("lunch", "dinner", "breakfast", "platter", "bhuna", "tea", "pitha").any { it in s }
+    val bg = when {
+        prayer -> CholoColors.soft
+        meal -> Color(0xFFFFEFD9)
+        else -> CholoColors.card
+    }
+    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+        Box(Modifier.size(34.dp).clip(CircleShape).background(CholoColors.soft), contentAlignment = Alignment.Center) {
+            Text("$n", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = CholoColors.accent)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(bg).padding(14.dp)) {
+            Text(hm(a.startMinuteOfDay) + " - " + hm(a.endMinuteOfDay), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CholoColors.accent)
+            Spacer(Modifier.height(4.dp))
+            Text(a.title, fontSize = 15.sp, color = CholoColors.text)
+            if (!prayer) Text(a.locationName, fontSize = 12.sp, color = CholoColors.grey)
         }
     }
 }
@@ -824,6 +978,79 @@ fun ProfileScreen(username: String, phone: String, onLogout: () -> Unit) {
             }
 
             Spacer(Modifier.height(25.dp))
+        }
+    }
+}
+
+@Composable
+private fun TripMap(items: List<ActivityItemEntity>, dest: String) {
+    val pins = items.filter { it.latitude != null && it.longitude != null }
+    val (dLat, dLon) = BangladeshCoordinates.forDestination(dest)
+    val ctx = LocalContext.current
+    val lo = LocalLifecycleOwner.current.lifecycle
+    val mv = remember {
+        Configuration.getInstance().apply {
+            userAgentValue = "CholoBangladeshGhuri/1.0 (CSE327 student project; ms.shahriar.241@northsouth.edu)"
+            osmdroidBasePath = ctx.cacheDir
+            osmdroidTileCache = ctx.cacheDir.resolve("tiles2")
+        }
+        MapView(ctx).apply {
+            setTileSource(TileSourceFactory.MAPNIK)
+            setMultiTouchControls(true)
+            controller.setZoom(12.0)
+        }
+    }
+    DisposableEffect(lo) {
+        val ob = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) mv.onResume()
+            if (e == Lifecycle.Event.ON_PAUSE) mv.onPause()
+        }
+        lo.addObserver(ob)
+        onDispose { lo.removeObserver(ob); mv.onDetach() }
+    }
+    Column {
+        AndroidView(
+            factory = { mv },
+            modifier = Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(20.dp)),
+            update = { m ->
+                m.overlays.clear()
+                val pts = if (pins.isEmpty()) listOf(GeoPoint(dLat, dLon)) else pins.map { GeoPoint(it.latitude!!, it.longitude!!) }
+                val names = if (pins.isEmpty()) listOf(dest) else pins.mapIndexed { i, p -> "${i + 1}. ${p.title}" }
+                pts.forEachIndexed { i, g ->
+                    m.overlays.add(Marker(m).apply { position = g; title = names[i] })
+                }
+                if (pts.size > 1) m.post { m.zoomToBoundingBox(BoundingBox.fromGeoPoints(pts), true, 80) }
+                else { m.controller.setZoom(if (pins.isEmpty()) 12.0 else 15.0); m.controller.setCenter(pts[0]) }
+                m.invalidate()
+            }
+        )
+        if (pins.isEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                tr(
+                    "Showing the destination only. Exact stops appear for plans generated online with AI.",
+                    "শুধু গন্তব্য দেখানো হচ্ছে। অনলাইনে AI দিয়ে তৈরি পরিকল্পনায় নির্দিষ্ট স্থান দেখা যাবে।"
+                ),
+                fontSize = 12.sp, color = CholoColors.grey
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShareIconButton(onClick: () -> Unit) {
+    Box(
+        Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
+            .background(Color.White.copy(alpha = 0.2f)).clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.size(20.dp)) {
+            val a = Offset(size.width * 0.2f, size.height * 0.5f)
+            val b = Offset(size.width * 0.8f, size.height * 0.2f)
+            val c = Offset(size.width * 0.8f, size.height * 0.8f)
+            drawLine(Color.White, a, b, 3f)
+            drawLine(Color.White, a, c, 3f)
+            listOf(a, b, c).forEach { drawCircle(Color.White, size.width * 0.13f, it) }
         }
     }
 }
