@@ -23,7 +23,7 @@ object CholoStrings {
     fun orDivider(lang: String): String = if (isBn(lang)) "অথবা" else "OR"
     fun continueGoogle(lang: String): String = if (isBn(lang)) "Google দিয়ে চালিয়ে যান" else "Continue with Google"
     fun continueGuest(lang: String): String = if (isBn(lang)) "গেস্ট হিসেবে চালিয়ে যান" else "Continue as Guest"
-    fun askAiPlaceholder(lang: String): String = if (isBn(lang)) "AI-কে ভ্রমণ সম্পর্কে জিজ্ঞাসা করুন..." else "Ask AI about your trip..."
+    fun askAiPlaceholder(lang: String = SessionManager.LANG_EN): String = if (isBn(lang)) "AI-কে ভ্রমণ সম্পর্কে জিজ্ঞাসা করুন..." else "Ask AI about your trip..."
     fun packingBtn(lang: String): String = if (isBn(lang)) "প্যাকিং" else "Packing"
     fun dayLabel(lang: String): String = if (isBn(lang)) "দিন" else "Day"
     fun dayLabel(lang: String, day: Int): String = if (isBn(lang)) "দিন $day" else "Day $day"
@@ -39,4 +39,19 @@ object CholoStrings {
     }
     fun packingChecklistTitle(lang: String): String = if (isBn(lang)) "প্যাকিং তালিকা" else "Packing Checklist"
     fun addPackingPlaceholder(lang: String): String = if (isBn(lang)) "নতুন আইটেম যোগ করুন..." else "Add packing item..."
+
+    fun navExplore(lang: String): String = if (isBn(lang)) "অন্বেষণ" else "Explore"
+    fun navItinerary(lang: String): String = if (isBn(lang)) "ভ্রমণসূচি" else "Itinerary"
+    fun navSaved(lang: String): String = if (isBn(lang)) "সংরক্ষিত" else "Saved"
+
+    fun createPosterBtn(lang: String): String = if (isBn(lang)) "পোস্টার তৈরি করুন" else "Create Poster"
+    fun savedOfflineTitle(lang: String): String = if (isBn(lang)) "সংরক্ষিত ও অফলাইন" else "Saved & Offline"
+    fun savedTripsTab(lang: String): String = if (isBn(lang)) "সংরক্ষিত ভ্রমণ" else "Saved Trips"
+    fun bookmarkedPlacesTab(lang: String): String = if (isBn(lang)) "বুকমার্ক করা স্থান" else "Bookmarked Places"
+    fun emptyTripsMsg(lang: String): String = if (isBn(lang)) "এখনো কোনো ভ্রমণ সংরক্ষিত নেই।" else "No saved trips yet."
+    fun offlineReadyBadge(lang: String): String = if (isBn(lang)) "অফলাইনে প্রস্তুত" else "Offline Ready"
+    fun posterSheetTitle(lang: String): String = if (isBn(lang)) "ভ্রমণ পোস্টার তৈরি করুন" else "Create Trip Poster"
+    fun selectTripLabel(lang: String): String = if (isBn(lang)) "ভ্রমণ নির্বাচন করুন" else "Select Trip"
+    fun pickPhotosLabel(lang: String): String = if (isBn(lang)) "ছবি নির্বাচন করুন" else "Pick Photos"
+    fun saveToGalleryBtn(lang: String): String = if (isBn(lang)) "গ্যালারিতে সংরক্ষণ করুন" else "Save to Gallery"
 }
