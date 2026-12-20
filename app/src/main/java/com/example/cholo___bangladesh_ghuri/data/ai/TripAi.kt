@@ -93,7 +93,7 @@ object TripAi {
         - Times must use HH:mm format and be in ascending order.
         - No overlapping activities.
         - Do not add meals or prayers. Add short rest stops only.
-        - These times are already taken, schedule nothing inside them: ${'$'}busy
+        - These times are already taken, schedule nothing inside them: $busy
         - Return exactly $days days.
         """.trimIndent()
 
