@@ -71,4 +71,9 @@ class SavedViewModel(application: Application) : AndroidViewModel(application) {
     fun savePosterToGallery(trip: TripEntity? = _uiState.value.selectedPosterTrip) {
         _uiState.update { it.copy(posterSaveMessage = "Saved") }
     }
+
+    fun extractBudgetLabel(trip: TripEntity?): String {
+        val notes = trip?.notes.orEmpty()
+        return Regex("""৳[\d,]+""").find(notes)?.value ?: "৳—"
+    }
 }
