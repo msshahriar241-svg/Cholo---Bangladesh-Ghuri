@@ -11,18 +11,18 @@ import java.net.URL
 @Serializable
 data class OpenMeteoResponse(
     @SerialName("current_weather") val currentWeather: CurrentWeather? = null,
-    val daily: DailyForecast? = null
+    val daily: DailyForecast? = null,
 )
 
 @Serializable
 data class CurrentWeather(
     val temperature: Double? = null,
-    @SerialName("weathercode") val weatherCode: Int? = null
+    @SerialName("weathercode") val weatherCode: Int? = null,
 )
 
 @Serializable
 data class DailyForecast(
-    @SerialName("precipitation_probability_max") val precipitationProbabilityMax: List<Int>? = null
+    @SerialName("precipitation_probability_max") val precipitationProbabilityMax: List<Int>? = null,
 )
 
 interface OpenMeteoApiService {
@@ -32,7 +32,7 @@ interface OpenMeteoApiService {
         @Query("longitude") longitude: Double,
         @Query("current_weather") currentWeather: Boolean = true,
         @Query("daily") daily: String = "precipitation_probability_max",
-        @Query("timezone") timezone: String = "auto"
+        @Query("timezone") timezone: String = "auto",
     ): OpenMeteoResponse
 }
 
@@ -40,7 +40,7 @@ data class WeatherSummary(
     val temperatureC: Int,
     val conditionLabel: String,
     val precipitationProbability: Int,
-    val needsRainGear: Boolean
+    val needsRainGear: Boolean,
 ) {
     val badgeText: String get() = "${temperatureC}°C $conditionLabel"
 }
@@ -62,7 +62,7 @@ object BangladeshCoordinates {
         "barisal" to (22.7010 to 90.3535),
         "kuakata" to (21.8133 to 90.1209),
         "sajek" to (23.3800 to 92.2931),
-        "dhaka" to (23.8103 to 90.4125)
+        "dhaka" to (23.8103 to 90.4125),
     )
 
     fun forDestination(dest: String): Pair<Double, Double> {
@@ -83,23 +83,50 @@ object BangladeshCoordinates {
 }
 
 object OpenMeteoClient {
+    fun fetchWeatherSummary(
+        destination: String,
+        latitude: Double,
+        longitude: Double,
+    ): WeatherSummary {
+        return runCatching {
+            val endpoint =
+                "https://api.open-meteo.com/v1/forecast?latitude=$latitude&longitude=$longitude" +
+                        "&current_weather=true&daily=precipitation_probability_max&timezone=auto"
+            val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            conn.disconnect()
+
+            val json = JSONObject(body)
+            val current = json.getJSONObject("current_weather")
+            val temp = current.getDouble("temperature").toInt()
+            val code = current.getInt("weathercode")
+            val rain = json.getJSONObject("daily")
+                .getJSONArray("precipitation_probability_max")
+                .optInt(0, 15)
+
+            WeatherSummary(
+                temperatureC = temp,
+                conditionLabel = BangladeshCoordinates.conditionLabelForCode(code),
+                precipitationProbability = rain,
+                needsRainGear = rain >= 45 || code in 51..99,
+            )
+        }.getOrElse {
+            defaultSummary()
+        }
+    }
+
     fun summary(dest: String): WeatherSummary {
         val (lat, lon) = BangladeshCoordinates.forDestination(dest)
-        return runCatching {
-            val c = URL(
-                "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                        "&current_weather=true&daily=precipitation_probability_max&timezone=auto"
-            ).openConnection() as HttpURLConnection
-            c.connectTimeout = 8000
-            c.readTimeout = 8000
-            val body = c.inputStream.bufferedReader().use { it.readText() }
-            c.disconnect()
-            val j = JSONObject(body)
-            val cur = j.getJSONObject("current_weather")
-            val temp = cur.getDouble("temperature").toInt()
-            val code = cur.getInt("weathercode")
-            val rain = j.getJSONObject("daily").getJSONArray("precipitation_probability_max").optInt(0, 15)
-            WeatherSummary(temp, BangladeshCoordinates.conditionLabelForCode(code), rain, rain >= 45 || code in 51..99)
-        }.getOrElse { WeatherSummary(28, "Sunny", 15, false) }
+        return fetchWeatherSummary(destination = dest, latitude = lat, longitude = lon)
     }
+
+    private fun defaultSummary() = WeatherSummary(
+        temperatureC = 28,
+        conditionLabel = "Sunny",
+        precipitationProbability = 15,
+        needsRainGear = false,
+    )
 }

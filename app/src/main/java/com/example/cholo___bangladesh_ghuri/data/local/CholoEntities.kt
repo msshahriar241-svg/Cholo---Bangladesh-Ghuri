@@ -38,6 +38,8 @@ data class ActivityItemEntity(
     val startMinuteOfDay: Int,
     val endMinuteOfDay: Int,
     val isPrayerSensitive: Boolean = true,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 )
 
 @Entity(tableName = "saved_places")
