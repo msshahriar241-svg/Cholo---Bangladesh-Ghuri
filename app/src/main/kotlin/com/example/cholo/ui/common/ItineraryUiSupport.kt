@@ -19,6 +19,8 @@ object DestinationImageCatalog {
         }
     }
 
+    fun imageUrlForDestination(destination: String): String = imageUrlFor(destination)
+
     fun imageUrlForActivity(title: String, locationName: String): String =
         imageUrlFor("$title $locationName")
 }

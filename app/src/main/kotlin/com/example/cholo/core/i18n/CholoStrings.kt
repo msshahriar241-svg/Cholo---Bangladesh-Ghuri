@@ -23,7 +23,8 @@ object CholoStrings {
     fun orDivider(lang: String): String = if (isBn(lang)) "অথবা" else "OR"
     fun continueGoogle(lang: String): String = if (isBn(lang)) "Google দিয়ে চালিয়ে যান" else "Continue with Google"
     fun continueGuest(lang: String): String = if (isBn(lang)) "গেস্ট হিসেবে চালিয়ে যান" else "Continue as Guest"
-    fun askAiPlaceholder(lang: String = SessionManager.LANG_EN): String = if (isBn(lang)) "AI-কে ভ্রমণ সম্পর্কে জিজ্ঞাসা করুন..." else "Ask AI about your trip..."
+    fun askAiPlaceholder(lang: String = SessionManager.LANG_EN, day: Int = 1): String =
+        if (isBn(lang)) "দিন $day সম্পর্কে AI-কে জিজ্ঞাসা করুন..." else "Ask AI about Day $day..."
     fun packingBtn(lang: String): String = if (isBn(lang)) "প্যাকিং" else "Packing"
     fun dayLabel(lang: String): String = if (isBn(lang)) "দিন" else "Day"
     fun dayLabel(lang: String, day: Int): String = if (isBn(lang)) "দিন $day" else "Day $day"
@@ -52,6 +53,7 @@ object CholoStrings {
     fun offlineReadyBadge(lang: String): String = if (isBn(lang)) "অফলাইনে প্রস্তুত" else "Offline Ready"
     fun posterSheetTitle(lang: String): String = if (isBn(lang)) "ভ্রমণ পোস্টার তৈরি করুন" else "Create Trip Poster"
     fun selectTripLabel(lang: String): String = if (isBn(lang)) "ভ্রমণ নির্বাচন করুন" else "Select Trip"
-    fun pickPhotosLabel(lang: String): String = if (isBn(lang)) "ছবি নির্বাচন করুন" else "Pick Photos"
+    fun pickPhotosLabel(lang: String, count: Int = 0): String =
+        if (isBn(lang)) "ছবি নির্বাচন করুন ($count/4)" else "Pick Photos ($count/4)"
     fun saveToGalleryBtn(lang: String): String = if (isBn(lang)) "গ্যালারিতে সংরক্ষণ করুন" else "Save to Gallery"
 }
