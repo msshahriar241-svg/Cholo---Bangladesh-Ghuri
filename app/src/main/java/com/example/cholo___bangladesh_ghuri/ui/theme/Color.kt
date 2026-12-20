@@ -12,6 +12,8 @@ val TextDark = Color(0xFF202820)
 val TextGrey = Color(0xFF858C84)
 val White = Color.White
 
+val mystical = Color(0xFF55A834)
+
 // Error and warning text (amber, so it stays distinct from the old logo colors)
 val WarnColor = Color(0xFFB45F06)
 

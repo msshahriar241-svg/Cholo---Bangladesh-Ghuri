@@ -10,6 +10,11 @@ import com.example.cholo___bangladesh_ghuri.data.local.PackingItemEntity
 import com.example.cholo___bangladesh_ghuri.data.local.TripEntity
 import com.example.cholo___bangladesh_ghuri.domain.model.TimelineActivity
 import com.example.cholo___bangladesh_ghuri.domain.model.validatePrayerAndTimeConflicts
+import com.example.cholo___bangladesh_ghuri.data.ai.AiDay
+import com.example.cholo___bangladesh_ghuri.data.ai.AiPlan
+import com.example.cholo___bangladesh_ghuri.data.ai.AiStop
+import com.example.cholo___bangladesh_ghuri.data.ai.TripAi
+import com.example.cholo___bangladesh_ghuri.data.remote.PlaceFinder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +23,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class ItineraryViewMode { TIMELINE, MAP }
 data class ItineraryUiState(
@@ -34,6 +42,7 @@ data class ItineraryUiState(
     val prayerConflictStatus: String = "0 Prayer Conflicts",
     val aiPrompt: String = "",
     val aiStatusMessage: String? = null,
+    val chatBusy: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -47,7 +56,7 @@ class ItineraryViewModel(application: Application) : AndroidViewModel(applicatio
         ItineraryUiState(),
     )
     val uiState: StateFlow<ItineraryUiState> = _uiState.asStateFlow()
-
+    private var knownIds = emptySet<Long>()
     init {
         viewModelScope.launch {
 
@@ -55,8 +64,18 @@ class ItineraryViewModel(application: Application) : AndroidViewModel(applicatio
 
         viewModelScope.launch {
             db.tripDao().observeAllTrips().collect { trips ->
-                val activeTrip = trips.find { it.id == selectedTripId.value } ?: trips.lastOrNull()
+                val ids = trips.map { it.id }.toSet()
+                val fresh = ids - knownIds
+                val firstLoad = knownIds.isEmpty()
+                knownIds = ids
+                val newest = trips.maxByOrNull { it.id }
+                val activeTrip = when {
+                    firstLoad -> newest
+                    fresh.isNotEmpty() -> trips.find { it.id == fresh.max() }
+                    else -> trips.find { it.id == selectedTripId.value } ?: newest
+                }
                 if (activeTrip != null) {
+                    val switched = activeTrip.id != selectedTripId.value
                     selectedTripId.value = activeTrip.id
                     val days = (activeTrip.endDateEpochDay - activeTrip.startDateEpochDay + 1)
                         .toInt()
@@ -66,7 +85,7 @@ class ItineraryViewModel(application: Application) : AndroidViewModel(applicatio
                         it.copy(
                             trip = activeTrip,
                             totalDays = days,
-                            selectedDay = it.selectedDay.coerceIn(1, days),
+                            selectedDay = if (switched) 1 else it.selectedDay.coerceIn(1, days),
                             estimatedCostBdt = est,
                             budgetBdt = budget,
                             weatherLabel = weather,
@@ -171,6 +190,78 @@ class ItineraryViewModel(application: Application) : AndroidViewModel(applicatio
                     prayerConflictStatus = conflictText,
                     aiStatusMessage = confirmMsg,
                 )
+            }
+        }
+    }
+
+    private fun hhmm(m: Int) = "%02d:%02d".format(m / 60, m % 60)
+
+    private fun typeOf(t: String): String {
+        val s = t.lowercase()
+        return when {
+            "prayer" in s -> "prayer"
+            "rest" in s -> "rest"
+            listOf("lunch", "dinner", "breakfast", "platter", "bhuna", "tea", "pitha", "break").any { it in s } -> "meal"
+            else -> "sight"
+        }
+    }
+
+    private fun toPlan(items: List<ActivityItemEntity>, days: Int) = AiPlan(
+        (1..days).map { d ->
+            AiDay(d, items.filter { it.dayNumber == d }.sortedBy { it.startMinuteOfDay }.map {
+                AiStop(hhmm(it.startMinuteOfDay), it.title, typeOf(it.title), it.endMinuteOfDay - it.startMinuteOfDay)
+            })
+        }
+    )
+
+    fun askAi(day: Int, prompt: String) {
+        val text = prompt.trim()
+        val s = _uiState.value
+        val tripId = selectedTripId.value ?: return
+        if (text.isBlank() || s.chatBusy) return
+        _uiState.update { it.copy(chatBusy = true) }
+        viewModelScope.launch {
+            try {
+                val dest = s.trip?.destination ?: "Bangladesh"
+                val cur = toPlan(s.activities, s.totalDays)
+                val coords = HashMap<String, Pair<Double?, Double?>>()
+                s.activities.forEach { coords[it.title.lowercase()] = it.latitude to it.longitude }
+                val ok = withTimeoutOrNull(45_000) {
+                    val found = withContext(Dispatchers.IO) { PlaceFinder.sights(dest) }
+                    found.forEach { coords.putIfAbsent(it.name.lowercase(), it.lat to it.lon) }
+                    val places = (found.map { it.name } + cur.days.flatMap { it.stops }.filter { it.type == "sight" }.map { it.title }).distinct()
+                    val reply = TripAi.assist(cur, text, places) ?: return@withTimeoutOrNull null
+                    val next = TripAi.apply(cur, reply.edits) ?: return@withTimeoutOrNull null
+                    reply to next
+                }
+                if (ok == null) {
+                    refineDayWithPrompt(day, text)
+                    return@launch
+                }
+                val (reply, next) = ok
+                s.activities.forEach { db.activityItemDao().deleteActivity(it) }
+                next.days.forEach { d ->
+                    d.stops.forEach { p ->
+                        val st = p.time.substringBefore(":").toInt() * 60 + p.time.substringAfter(":").toInt()
+                        val c = coords[p.title.lowercase()]
+                        db.activityItemDao().insertActivity(
+                            ActivityItemEntity(
+                                tripId = tripId,
+                                dayNumber = d.day,
+                                title = p.title,
+                                locationName = if (p.type == "sight") p.title else dest,
+                                startMinuteOfDay = st,
+                                endMinuteOfDay = st + p.minutes,
+                                isPrayerSensitive = p.type == "sight",
+                                latitude = c?.first,
+                                longitude = c?.second,
+                            )
+                        )
+                    }
+                }
+                _uiState.update { it.copy(aiPrompt = "", aiStatusMessage = reply.reply) }
+            } finally {
+                _uiState.update { it.copy(chatBusy = false) }
             }
         }
     }
