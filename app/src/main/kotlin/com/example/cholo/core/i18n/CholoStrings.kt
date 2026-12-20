@@ -10,4 +10,33 @@ object CholoStrings {
     } else {
         "Account created! Please sign in."
     }
+
+    fun brandTitle(lang: String): String = if (isBn(lang)) "চলো" else "Cholo"
+    fun brandSubtitle(lang: String): String = if (isBn(lang)) "বাংলাদেশ ভ্রমণ সঙ্গী" else "Bangladesh Travel Companion"
+    fun loginTab(lang: String): String = if (isBn(lang)) "লগইন" else "Login"
+    fun signUpTab(lang: String): String = if (isBn(lang)) "সাইন আপ" else "Sign Up"
+    fun fullNameLabel(lang: String): String = if (isBn(lang)) "পুরো নাম" else "Full Name"
+    fun fullNamePlaceholder(lang: String): String = if (isBn(lang)) "আপনার নাম লিখুন" else "Enter your full name"
+    fun emailLabel(lang: String): String = if (isBn(lang)) "ইমেইল" else "Email"
+    fun passwordLabel(lang: String): String = if (isBn(lang)) "পাসওয়ার্ড" else "Password"
+    fun createAccountBtn(lang: String): String = if (isBn(lang)) "অ্যাকাউন্ট তৈরি করুন" else "Create Account"
+    fun orDivider(lang: String): String = if (isBn(lang)) "অথবা" else "OR"
+    fun continueGoogle(lang: String): String = if (isBn(lang)) "Google দিয়ে চালিয়ে যান" else "Continue with Google"
+    fun continueGuest(lang: String): String = if (isBn(lang)) "গেস্ট হিসেবে চালিয়ে যান" else "Continue as Guest"
+    fun askAiPlaceholder(lang: String): String = if (isBn(lang)) "AI-কে ভ্রমণ সম্পর্কে জিজ্ঞাসা করুন..." else "Ask AI about your trip..."
+    fun packingBtn(lang: String): String = if (isBn(lang)) "প্যাকিং" else "Packing"
+    fun dayLabel(lang: String): String = if (isBn(lang)) "দিন" else "Day"
+    fun dayLabel(lang: String, day: Int): String = if (isBn(lang)) "দিন $day" else "Day $day"
+    fun timelineTab(lang: String): String = if (isBn(lang)) "টাইমলাইন" else "Timeline"
+    fun mapViewTab(lang: String): String = if (isBn(lang)) "ম্যাপ ভিউ" else "Map View"
+    fun mealBreakTitle(lang: String): String = if (isBn(lang)) "খাবারের বিরতি" else "Meal Break"
+    fun dhuhrPrayerTitle(lang: String): String = if (isBn(lang)) "যোহরের নামাজ" else "Dhuhr Prayer"
+    fun asrPrayerTitle(lang: String): String = if (isBn(lang)) "আসরের নামাজ" else "Asr Prayer"
+    fun quickSuggestions(lang: String): List<String> = if (isBn(lang)) {
+        listOf("সকালের নাস্তার জায়গা যোগ করুন", "কাছাকাছি মসজিদ খুঁজুন", "বাজেট কমান")
+    } else {
+        listOf("Add breakfast spot", "Find nearby mosque", "Optimize budget")
+    }
+    fun packingChecklistTitle(lang: String): String = if (isBn(lang)) "প্যাকিং তালিকা" else "Packing Checklist"
+    fun addPackingPlaceholder(lang: String): String = if (isBn(lang)) "নতুন আইটেম যোগ করুন..." else "Add packing item..."
 }
