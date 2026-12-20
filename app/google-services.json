@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1081197031723",
+    "project_id": "cholo-cdcff",
+    "storage_bucket": "cholo-cdcff.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1081197031723:android:b369823a9f7dc1c2c5556e",
+        "android_client_info": {
+          "package_name": "com.example.cholo"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1081197031723-o43r407qiu55l7sr9hbtbs1ihddgq2kf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.cholo",
+            "certificate_hash": "80ad9d339e9772c01d1c3557a62e4f74b5f85922"
+          }
+        },
+        {
+          "client_id": "1081197031723-4tevnj5q7bhqn7vu2c79nvdugp34mopq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQSc4u3TTJxyynHcyGqwhFK_Scq3NBqhg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1081197031723-4tevnj5q7bhqn7vu2c79nvdugp34mopq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
